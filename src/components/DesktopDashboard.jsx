@@ -1,204 +1,98 @@
-import React, { useState } from 'react';
-import { QrCode, Search, Filter, Laptop, CheckCircle2, Clock, ExternalLink, RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
+import { ArrowUpRight, CheckCircle2, ClipboardList, Laptop, QrCode, RefreshCw, Search, Send, Wifi } from 'lucide-react';
 import MacCard from './MacCard';
 
-export default function DesktopDashboard({
-  captures,
-  onUpdateStatus,
-  onDelete,
-  onOpenQr,
-  networkInfo,
-  onShowToast,
-  onRefresh
-}) {
+const filters = [
+  { id: 'all', label: 'Toutes les fiches' },
+  { id: 'pending', label: 'À traiter' },
+  { id: 'qualirepar_submitted', label: 'Transmises' },
+  { id: 'completed', label: 'Validées' }
+];
+
+export default function DesktopDashboard({ captures, onUpdateStatus, onDelete, onOpenQr, onShowToast, onRefresh }) {
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
 
-  // Filtering
-  const filteredCaptures = captures.filter((item) => {
-    const matchesStatus = filterStatus === 'all' || item.status === filterStatus;
-    const matchesSearch =
-      (item.serialNumber || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.clientRef || '').toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesStatus && matchesSearch;
-  });
+  const counts = useMemo(() => ({
+    all: captures.length,
+    pending: captures.filter((c) => c.status === 'pending').length,
+    qualirepar_submitted: captures.filter((c) => c.status === 'qualirepar_submitted').length,
+    completed: captures.filter((c) => c.status === 'completed').length
+  }), [captures]);
 
-  const countPending = captures.filter((c) => c.status === 'pending').length;
-  const countSubmitted = captures.filter((c) => c.status === 'qualirepar_submitted').length;
-  const countCompleted = captures.filter((c) => c.status === 'completed').length;
+  const filteredCaptures = useMemo(() => captures.filter((item) => {
+    const query = deferredSearch.toLowerCase().trim();
+    return (filterStatus === 'all' || item.status === filterStatus) && (!query || (item.serialNumber || '').toLowerCase().includes(query) || (item.clientRef || '').toLowerCase().includes(query));
+  }), [captures, filterStatus, deferredSearch]);
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
-      
-      {/* Top Banner & Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        
-        {/* Pairing Box */}
-        <div className="md:col-span-2 glass-panel rounded-2xl p-5 border border-cyan-500/30 flex items-center justify-between relative overflow-hidden bg-gradient-to-br from-cyan-950/40 to-slate-900/60">
-          <div className="space-y-1.5 z-10">
-            <div className="inline-flex items-center gap-1.5 text-cyan-400 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" /> Synchronisation Instantanée
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:py-10 animate-fade-in">
+      <section className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div>
+          <p className="eyebrow mb-2">Espace de suivi</p>
+          <h2 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl">Les captures Mac, au même endroit.</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">Contrôlez chaque justificatif avant son dépôt dans le portail QualiRépar.</p>
+        </div>
+        <button onClick={onOpenQr} className="primary-button accent-button w-full sm:w-auto">
+          <QrCode className="h-4 w-4" aria-hidden="true" /> Connecter un smartphone
+        </button>
+      </section>
+
+      <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicateurs des captures">
+        <Metric icon={ClipboardList} label="À traiter" value={counts.pending} note="dossiers en attente" tone="amber" />
+        <Metric icon={Send} label="Transmises" value={counts.qualirepar_submitted} note="vers QualiRépar" tone="pink" />
+        <Metric icon={CheckCircle2} label="Validées" value={counts.completed} note="dossiers finalisés" tone="green" />
+        <Metric icon={Laptop} label="Total reçu" value={counts.all} note="captures enregistrées" tone="zinc" />
+      </section>
+
+      <section className="surface mb-5 rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1" role="tablist" aria-label="Filtrer les captures">
+            {filters.map((filter) => (
+              <button key={filter.id} onClick={() => setFilterStatus(filter.id)} role="tab" aria-selected={filterStatus === filter.id} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${filterStatus === filter.id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}`}>
+                {filter.label} <span className="ml-1 font-mono text-[11px] text-zinc-400">{counts[filter.id]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1 xl:w-72 xl:flex-none">
+              <label className="sr-only" htmlFor="capture-search">Rechercher une capture</label>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input id="capture-search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="N° de série ou dossier…" className="min-h-[44px] w-full rounded-xl border border-zinc-200 bg-white py-2 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none" />
             </div>
-            <h2 className="text-lg font-extrabold text-white">
-              Appairez votre Téléphone
-            </h2>
-            <p className="text-xs text-slate-300 max-w-sm">
-              Scannez avec votre mobile pour envoyer directement la photo et le N° de série sur ce PC.
-            </p>
-          </div>
-          <button
-            onClick={onOpenQr}
-            className="z-10 px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition-all hover:scale-105 active:scale-95 shrink-0"
-          >
-            <QrCode className="w-4 h-4" />
-            <span>Afficher QR Code</span>
-          </button>
-        </div>
-
-        {/* Stats 1: Pending */}
-        <div className="glass-panel rounded-2xl p-4 border border-amber-500/30 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-amber-400">
-            <span className="text-xs font-semibold uppercase tracking-wider">À Traiter</span>
-            <Clock className="w-4 h-4" />
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-white">{countPending}</span>
-            <span className="text-xs text-slate-400">Macs en attente</span>
+            <button onClick={onRefresh} className="icon-button shrink-0" aria-label="Actualiser les captures" title="Actualiser">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <a href="https://portail-qualirepar.ecosystem.eco" target="_blank" rel="noopener noreferrer" className="hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-zinc-200 px-3 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 sm:flex">
+              Portail <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
+      </section>
 
-        {/* Stats 2: Completed / Total */}
-        <div className="glass-panel rounded-2xl p-4 border border-emerald-500/30 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-emerald-400">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Traités</span>
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-white">{captures.length}</span>
-            <span className="text-xs text-emerald-400 font-medium">{countCompleted} validés</span>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Control Bar: Filter Tabs, Search & Portal Links */}
-      <div className="glass-panel rounded-2xl p-4 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-        
-        {/* Status Filters */}
-        <div className="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 w-full md:w-auto overflow-x-auto">
-          <button
-            onClick={() => setFilterStatus('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 ${
-              filterStatus === 'all'
-                ? 'bg-slate-800 text-white font-bold shadow'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Tous ({captures.length})
-          </button>
-          <button
-            onClick={() => setFilterStatus('pending')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 ${
-              filterStatus === 'pending'
-                ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            ⚡ À traiter ({countPending})
-          </button>
-          <button
-            onClick={() => setFilterStatus('qualirepar_submitted')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 ${
-              filterStatus === 'qualirepar_submitted'
-                ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            📤 Soumis ({countSubmitted})
-          </button>
-          <button
-            onClick={() => setFilterStatus('completed')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 ${
-              filterStatus === 'completed'
-                ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            ✅ Validés ({countCompleted})
-          </button>
-        </div>
-
-        {/* Search & Actions */}
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          
-          <div className="relative flex-1 md:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher N° de série, client..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-
-          <button
-            onClick={onRefresh}
-            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-colors"
-            title="Rafraîchir la liste"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-
-          {/* Quick link to official QualiRépar ecosystem portal */}
-          <a
-            href="https://portail-qualirepar.ecosystem.eco"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/20 text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
-          >
-            <span>Portail QualiRépar</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-
-        </div>
-
-      </div>
-
-      {/* Mac Captures Grid List */}
       {filteredCaptures.length === 0 ? (
-        <div className="glass-panel rounded-2xl p-12 text-center border border-slate-800/80 my-8">
-          <div className="w-16 h-16 bg-slate-900 text-cyan-400 rounded-2xl mx-auto flex items-center justify-center mb-4 border border-slate-800">
-            <Laptop className="w-8 h-8" />
-          </div>
-          <h3 className="text-lg font-bold text-white mb-2">
-            {searchQuery ? 'Aucun résultat trouvé' : 'Aucun Mac scanné pour le moment'}
-          </h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto mb-6">
-            Scannez le QR code ci-dessus avec votre smartphone pour prendre en photo le numéro de série d'un Mac. Il apparaîtra immédiatement ici avec ses boutons de copie 1-clic !
-          </p>
-          <button
-            onClick={onOpenQr}
-            className="px-5 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-white text-xs font-bold shadow-lg shadow-cyan-500/25 inline-flex items-center gap-2"
-          >
-            <QrCode className="w-4 h-4" />
-            <span>Appairer un smartphone</span>
-          </button>
-        </div>
+        <section className="surface rounded-2xl px-6 py-16 text-center">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-50 text-pink-700"><Wifi className="h-6 w-6" /></div>
+          <h3 className="text-lg font-bold text-zinc-900">{searchQuery ? 'Aucune capture ne correspond à votre recherche' : 'Aucune capture pour le moment'}</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500">Associez un téléphone à ce poste, puis envoyez une photo et le numéro de série depuis la vue Capture.</p>
+          {!searchQuery && <button onClick={onOpenQr} className="primary-button accent-button mt-6"><QrCode className="h-4 w-4" /> Afficher le QR code</button>}
+        </section>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-5">
-          {filteredCaptures.map((capture) => (
-            <MacCard
-              key={capture.id}
-              capture={capture}
-              onUpdateStatus={onUpdateStatus}
-              onDelete={onDelete}
-              onShowToast={onShowToast}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {filteredCaptures.map((capture) => <MacCard key={capture.id} capture={capture} onUpdateStatus={onUpdateStatus} onDelete={onDelete} onShowToast={onShowToast} />)}
         </div>
       )}
-
     </div>
   );
+}
+
+function Metric({ icon: Icon, label, value, note, tone }) {
+  const tones = {
+    amber: 'bg-amber-50 text-amber-700 border-amber-100',
+    pink: 'bg-pink-50 text-pink-700 border-pink-100',
+    green: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+    zinc: 'bg-zinc-100 text-zinc-700 border-zinc-200'
+  };
+  return <article className="surface rounded-2xl p-4 sm:p-5"><div className="flex items-start justify-between gap-2"><div><p className="text-xs font-semibold text-zinc-500">{label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-zinc-900">{value}</p></div><div className={`flex h-9 w-9 items-center justify-center rounded-xl border ${tones[tone]}`}><Icon className="h-4 w-4" /></div></div><p className="mt-2 text-xs text-zinc-500">{note}</p></article>;
 }

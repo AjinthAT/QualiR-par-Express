@@ -3,7 +3,7 @@ import Header from './components/Header';
 import DesktopDashboard from './components/DesktopDashboard';
 import MobileCapture from './components/MobileCapture';
 import QrModal from './components/QrModal';
-import { Check, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 export default function App() {
   // Mode: 'desktop' or 'mobile' (auto-detected if ?mode=mobile in URL)
@@ -96,7 +96,7 @@ export default function App() {
           
           if (data.type === 'NEW_CAPTURE') {
             setCaptures((prev) => [data.capture, ...prev]);
-            showToast(`📸 Nouveau Mac capturé : SN ${data.capture.serialNumber}`);
+            showToast(`Nouveau Mac reçu : ${data.capture.serialNumber}`);
             playAlertSound();
           } else if (data.type === 'UPDATE_CAPTURE') {
             setCaptures((prev) =>
@@ -206,9 +206,9 @@ export default function App() {
 
       {/* Toast Notification Popup */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 animate-toast">
-          <div className="bg-slate-900/95 border border-cyan-500/40 text-cyan-300 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl backdrop-blur-md flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400">
+        <div className="fixed bottom-5 right-4 z-50 animate-toast sm:right-6">
+          <div className="flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs font-semibold text-zinc-800 shadow-lg">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
               <Check className="w-3.5 h-3.5" />
             </div>
             <span>{toastMessage}</span>

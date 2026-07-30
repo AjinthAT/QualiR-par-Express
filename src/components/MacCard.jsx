@@ -1,243 +1,68 @@
 import React, { useState } from 'react';
-import { Copy, Download, Check, Trash2, ExternalLink, Calendar, User, FileText, CheckCircle2, Clock } from 'lucide-react';
+import { Check, Clipboard, Download, Expand, FileText, Trash2, User } from 'lucide-react';
 
 export default function MacCard({ capture, onUpdateStatus, onDelete, onShowToast }) {
   const [copiedSN, setCopiedSN] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
   const [showImageModal, setShowImageModal] = useState(false);
-
   const { id, serialNumber, clientRef, notes, photoUrl, status, createdAt } = capture;
+  const formattedDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(createdAt));
 
-  // 1-Click Copy Serial Number
   const handleCopySN = async () => {
-    try {
-      await navigator.clipboard.writeText(serialNumber);
-      setCopiedSN(true);
-      if (onShowToast) onShowToast(`N° de série ${serialNumber} copié !`);
-      setTimeout(() => setCopiedSN(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy serial number:', err);
-    }
+    try { await navigator.clipboard.writeText(serialNumber); setCopiedSN(true); onShowToast?.(`Numéro de série ${serialNumber} copié`); setTimeout(() => setCopiedSN(false), 2000); } catch (err) { console.error('Failed to copy serial number:', err); }
   };
-
-  // Download photo directly
   const handleDownloadPhoto = () => {
-    const link = document.createElement('a');
-    link.href = photoUrl;
-    link.download = `MAC_${serialNumber}_${Date.now()}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    if (onShowToast) onShowToast(`Photo téléchargée pour QualiRépar`);
+    const link = document.createElement('a'); link.href = photoUrl; link.download = `MAC_${serialNumber}_${Date.now()}.jpg`; document.body.appendChild(link); link.click(); document.body.removeChild(link); onShowToast?.('Photo téléchargée');
   };
-
-  // Copy photo blob to clipboard (if browser supports ClipboardItem for images)
   const handleCopyPhoto = async () => {
     try {
-      const response = await fetch(photoUrl);
-      const blob = await response.blob();
-      
-      const canvas = document.createElement('canvas');
-      const img = new Image();
-      img.src = URL.createObjectURL(blob);
-      await new Promise(resolve => { img.onload = resolve; });
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      
-      canvas.toBlob(async (pngBlob) => {
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': pngBlob })
-          ]);
-          setCopiedImage(true);
-          if (onShowToast) onShowToast(`Photo copiée dans le presse-papier !`);
-          setTimeout(() => setCopiedImage(false), 2000);
-        } catch (e) {
-          handleDownloadPhoto();
-        }
-      }, 'image/png');
-    } catch (err) {
-      handleDownloadPhoto();
-    }
+      const blob = await (await fetch(photoUrl)).blob(); const img = new Image(); img.src = URL.createObjectURL(blob); await new Promise((resolve) => { img.onload = resolve; });
+      const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height; canvas.getContext('2d').drawImage(img, 0, 0);
+      canvas.toBlob(async (pngBlob) => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]); setCopiedImage(true); onShowToast?.('Photo copiée dans le presse-papier'); setTimeout(() => setCopiedImage(false), 2000); } catch { handleDownloadPhoto(); } }, 'image/png');
+    } catch { handleDownloadPhoto(); }
   };
 
-  // Format relative time
-  const formattedDate = new Date(createdAt).toLocaleTimeString('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return <article className="surface overflow-hidden rounded-2xl transition-shadow duration-200 hover:shadow-md">
+    <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-4 sm:px-5">
+      <div className="min-w-0">
+        <p className="eyebrow mb-1.5">Réception · {formattedDate}</p>
+        <h3 className="font-mono-sn break-all text-base font-bold text-zinc-900">{serialNumber}</h3>
+      </div>
+      <label className="sr-only" htmlFor={`status-${id}`}>Statut de la capture {serialNumber}</label>
+      <select id={`status-${id}`} value={status} onChange={(e) => onUpdateStatus(id, e.target.value)} className={`shrink-0 rounded-lg border px-2.5 py-2 text-xs font-semibold focus:outline-none ${status === 'completed' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : status === 'qualirepar_submitted' ? 'border-pink-200 bg-pink-50 text-pink-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+        <option value="pending">À traiter</option><option value="qualirepar_submitted">Transmise</option><option value="completed">Validée</option>
+      </select>
+    </div>
 
-  return (
-    <>
-      <div className="glass-card rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4 hover:border-cyan-500/40 relative group">
-        
-        {/* Top Info Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-white text-base font-mono-sn tracking-wide">{serialNumber}</span>
-              {clientRef && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium flex items-center gap-1">
-                  <User className="w-3 h-3 text-cyan-400" />
-                  {clientRef}
-                </span>
-              )}
-            </div>
-            <div className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-slate-500" />
-                {formattedDate}
-              </span>
-            </div>
-          </div>
-
-          {/* Status Dropdown */}
-          <select
-            value={status}
-            onChange={(e) => onUpdateStatus(id, e.target.value)}
-            className={`text-xs font-semibold px-3 py-1 rounded-full border focus:outline-none cursor-pointer transition-all ${
-              status === 'completed'
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                : status === 'qualirepar_submitted'
-                ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
-                : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-            }`}
-          >
-            <option value="pending" className="bg-slate-900 text-amber-400">⚡ À traiter QualiRépar</option>
-            <option value="qualirepar_submitted" className="bg-slate-900 text-cyan-400">📤 Soumis QualiRépar</option>
-            <option value="completed" className="bg-slate-900 text-emerald-400">✅ Dossier Validé</option>
-          </select>
+    <div className="grid gap-4 p-4 sm:grid-cols-[9.5rem_1fr] sm:p-5">
+      <button onClick={() => setShowImageModal(true)} className="group relative min-h-36 overflow-hidden rounded-xl bg-zinc-100 text-left" aria-label={`Agrandir la photo du Mac ${serialNumber}`}>
+        <img src={photoUrl} alt={`Photo justificative du Mac ${serialNumber}`} className="h-full min-h-36 w-full object-cover transition duration-200 group-hover:scale-[1.03]" />
+        <span className="absolute inset-0 flex items-center justify-center bg-zinc-950/45 text-white opacity-0 transition-opacity group-hover:opacity-100"><Expand className="h-5 w-5" /></span>
+      </button>
+      <div className="min-w-0">
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+          <p className="eyebrow mb-2">Numéro de série</p>
+          <p className="font-mono-sn break-all text-lg font-bold leading-6 text-zinc-900">{serialNumber}</p>
         </div>
-
-        {/* Middle Section: Serial Number Card & Photo */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-          
-          {/* Photo Thumbnail */}
-          <div className="sm:col-span-1 relative group/img cursor-pointer" onClick={() => setShowImageModal(true)}>
-            <img
-              src={photoUrl}
-              alt={`Mac ${serialNumber}`}
-              className="w-full h-32 object-cover rounded-xl border border-slate-700/80 group-hover/img:brightness-110 transition-all shadow-md"
-            />
-            <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover/img:opacity-100 transition-opacity rounded-xl flex items-center justify-center text-white text-xs font-semibold">
-              🔍 Agrandir
-            </div>
-          </div>
-
-          {/* Serial Number Display */}
-          <div className="sm:col-span-2 bg-slate-900/90 rounded-xl p-3.5 border border-slate-800/80 flex flex-col justify-between h-full space-y-3">
-            <div>
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                Numéro de Série Mac
-              </span>
-              <div className="font-mono-sn text-xl font-extrabold text-cyan-300 tracking-wider break-all">
-                {serialNumber}
-              </div>
-            </div>
-
-            {/* Quick 1-Click Action Buttons */}
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              
-              {/* Copy Serial Button */}
-              <button
-                onClick={handleCopySN}
-                className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm ${
-                  copiedSN
-                    ? 'bg-emerald-500 text-white shadow-emerald-500/20'
-                    : 'bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white shadow-cyan-500/20 active:scale-95'
-                }`}
-              >
-                {copiedSN ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>N° Copié !</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copier N°</span>
-                  </>
-                )}
-              </button>
-
-              {/* Copy / Download Image Button */}
-              <button
-                onClick={handleCopyPhoto}
-                className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-                  copiedImage
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95'
-                }`}
-              >
-                {copiedImage ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Photo Copiée</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Télécharger Photo</span>
-                  </>
-                )}
-              </button>
-
-            </div>
-          </div>
-
-        </div>
-
-        {/* Footer info & delete */}
-        <div className="pt-2 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
-          <span className="truncate max-w-[280px]">
-            {notes || 'Aucune note supplémentaire'}
-          </span>
-
-          <button
-            onClick={() => onDelete(id)}
-            className="text-slate-500 hover:text-rose-400 p-1 rounded-lg hover:bg-rose-500/10 transition-colors"
-            title="Supprimer cette capture"
-          >
-            <Trash2 className="w-4 h-4" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button onClick={handleCopySN} className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors ${copiedSN ? 'bg-emerald-700 text-white' : 'bg-zinc-900 text-white hover:bg-zinc-700'}`}>
+            {copiedSN ? <Check className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />} {copiedSN ? 'Copié' : 'Copier le n°'}
+          </button>
+          <button onClick={handleCopyPhoto} className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-bold text-zinc-700 transition-colors hover:bg-zinc-50">
+            {copiedImage ? <Check className="h-4 w-4 text-emerald-700" /> : <Download className="h-4 w-4" />} {copiedImage ? 'Copiée' : 'Photo'}
           </button>
         </div>
-
       </div>
+    </div>
+    <div className="flex items-center justify-between gap-3 border-t border-zinc-100 px-4 py-3 sm:px-5">
+      <p className="flex min-w-0 items-center gap-1.5 truncate text-xs text-zinc-500">{clientRef ? <><User className="h-3.5 w-3.5 shrink-0" /> {clientRef}</> : <><FileText className="h-3.5 w-3.5 shrink-0" /> {notes || 'Aucune note ajoutée'}</>}</p>
+      <button onClick={() => onDelete(id)} className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-700" aria-label={`Supprimer la capture ${serialNumber}`} title="Supprimer">
+        <Trash2 className="h-4 w-4" /> <span className="hidden sm:inline">Supprimer</span>
+      </button>
+    </div>
 
-      {/* Image Lightbox Modal */}
-      {showImageModal && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
-          onClick={() => setShowImageModal(false)}
-        >
-          <div className="relative max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={photoUrl}
-              alt={`Grand format ${serialNumber}`}
-              className="max-h-[85vh] w-auto mx-auto rounded-2xl border-2 border-cyan-500/30 shadow-2xl"
-            />
-            <div className="mt-3 text-center flex items-center justify-center gap-4">
-              <span className="font-mono-sn text-cyan-300 text-lg font-bold">
-                {serialNumber}
-              </span>
-              <button
-                onClick={handleCopySN}
-                className="px-4 py-2 bg-cyan-500 text-white text-xs font-bold rounded-lg flex items-center gap-1.5"
-              >
-                <Copy className="w-4 h-4" /> Copier N° de série
-              </button>
-              <button
-                onClick={handleDownloadPhoto}
-                className="px-4 py-2 bg-slate-800 text-slate-200 text-xs font-bold rounded-lg flex items-center gap-1.5"
-              >
-                <Download className="w-4 h-4" /> Télécharger Image
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
+    {showImageModal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Photo de ${serialNumber}`} onClick={() => setShowImageModal(false)}>
+      <div className="max-w-4xl" onClick={(e) => e.stopPropagation()}><img src={photoUrl} alt={`Photo justificative du Mac ${serialNumber}`} className="max-h-[80vh] max-w-full rounded-2xl shadow-2xl" /><div className="mt-3 flex flex-wrap items-center justify-center gap-2"><button onClick={handleCopySN} className="primary-button"><Clipboard className="h-4 w-4" /> Copier le n°</button><button onClick={handleDownloadPhoto} className="primary-button bg-white text-zinc-800 shadow-none hover:bg-zinc-100"><Download className="h-4 w-4" /> Télécharger</button><button onClick={() => setShowImageModal(false)} className="primary-button bg-zinc-700 shadow-none hover:bg-zinc-600">Fermer</button></div></div>
+    </div>}
+  </article>;
 }
