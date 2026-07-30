@@ -32,7 +32,53 @@ QualiRépar Express évite la saisie manuelle du numéro de série : un réparat
 
 - [Node.js](https://nodejs.org/) 18 ou plus récent (version LTS 24 recommandée)
 - Un ordinateur et un smartphone connectés au même réseau Wi-Fi
-- [Git](https://git-scm.com/downloads) uniquement si vous choisissez le clonage du dépôt
+
+### Installer Git (uniquement pour le clonage)
+
+Git n’est pas nécessaire si vous téléchargez l’archive ZIP. Il est requis uniquement pour la commande `git clone`.
+
+<details>
+<summary><strong>macOS</strong></summary>
+
+1. Ouvrez le Terminal et lancez `git --version`.
+2. Si macOS propose d’installer les outils de ligne de commande, acceptez l’installation.
+3. Sinon, téléchargez l’installateur depuis [git-scm.com/install/mac](https://git-scm.com/install/mac), puis relancez le Terminal.
+4. Vérifiez l’installation avec `git --version`.
+
+</details>
+
+<details>
+<summary><strong>Windows</strong></summary>
+
+1. Téléchargez et lancez l’installateur [Git for Windows](https://git-scm.com/install/windows).
+2. Conservez les options recommandées par défaut ; assurez-vous que Git est ajouté au `PATH` lorsque l’installateur le propose.
+3. Ouvrez PowerShell et vérifiez l’installation avec :
+
+   ```powershell
+   git --version
+   ```
+
+</details>
+
+<details>
+<summary><strong>Linux</strong></summary>
+
+Installez Git avec le gestionnaire de paquets de votre distribution, puis vérifiez avec `git --version`.
+
+```bash
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y git
+
+# Fedora
+sudo dnf install -y git
+
+# Arch Linux
+sudo pacman -S git
+```
+
+Les instructions complètes sont disponibles sur [git-scm.com/install/linux](https://git-scm.com/install/linux).
+
+</details>
 
 ### Option 1 — Cloner avec Git
 
