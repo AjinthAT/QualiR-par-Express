@@ -52,12 +52,6 @@ Acceptez la fenêtre d’installation des outils de ligne de commande Apple, pui
 git --version
 ```
 
-Si vous utilisez déjà Homebrew, cette alternative installe une version gérée par Homebrew :
-
-```bash
-brew install git
-```
-
 Les options officielles sont détaillées sur [git-scm.com/install/mac](https://git-scm.com/install/mac).
 
 </details>
