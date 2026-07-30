@@ -32,8 +32,9 @@ QualiRépar Express évite la saisie manuelle du numéro de série : un réparat
 
 - [Node.js](https://nodejs.org/) 18 ou plus récent (version LTS 24 recommandée)
 - Un ordinateur et un smartphone connectés au même réseau Wi-Fi
+- [Git](https://git-scm.com/downloads) uniquement si vous choisissez le clonage du dépôt
 
-### Installation
+### Option 1 — Cloner avec Git
 
 ```bash
 git clone https://github.com/AjinthAT/qualirepar-express.git
@@ -41,7 +42,21 @@ cd QualiR-par-Express
 ./start.sh
 ```
 
-L’application est alors disponible sur `http://localhost:3001`.
+### Option 2 — Télécharger sans Git
+
+1. Ouvrez la page GitHub du projet : [AjinthAT/qualirepar-express](https://github.com/AjinthAT/qualirepar-express).
+2. Cliquez sur **Code**, puis **Download ZIP**.
+3. Extrayez l’archive et ouvrez un terminal dans le dossier extrait.
+4. Lancez le script :
+
+   ```bash
+   chmod +x start.sh
+   ./start.sh
+   ```
+
+> Le `chmod` n’est nécessaire que pour une archive ZIP. Après un clonage Git, le droit d’exécution de `start.sh` est conservé.
+
+L’application est ensuite disponible sur `http://localhost:3001`.
 
 Le serveur affiche également l’adresse réseau locale à utiliser par le smartphone. Les dossiers `data/` et `uploads/` sont créés automatiquement au premier lancement.
 
