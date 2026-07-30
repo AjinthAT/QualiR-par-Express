@@ -36,7 +36,7 @@ QualiRépar Express évite la saisie manuelle du numéro de série : un réparat
 ### Installation
 
 ```bash
-git clone git@github.com:AjinthAT/QualiR-par-Express.git
+git clone https://github.com/AjinthAT/qualirepar-express.git
 cd QualiR-par-Express
 npm ci
 npm run build
