@@ -121,7 +121,7 @@ export default function MobileCapture({ onUploadSuccess, captures = [] }) {
   };
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-4 sm:px-6 pb-safe animate-fade-in">
+    <div className="mobile-capture max-w-lg mx-auto px-4 py-6 sm:px-6 pb-safe animate-fade-in">
       
       {/* Mobile Top Navigation & App Badge */}
       <div className="flex items-center justify-between mb-4">
