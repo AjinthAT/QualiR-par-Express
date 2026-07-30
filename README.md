@@ -40,10 +40,25 @@ Git n’est pas nécessaire si vous téléchargez l’archive ZIP. Il est requis
 <details>
 <summary><strong>macOS</strong></summary>
 
-1. Ouvrez le Terminal et lancez `git --version`.
-2. Si macOS propose d’installer les outils de ligne de commande, acceptez l’installation.
-3. Sinon, téléchargez l’installateur depuis [git-scm.com/install/mac](https://git-scm.com/install/mac), puis relancez le Terminal.
-4. Vérifiez l’installation avec `git --version`.
+Dans le Terminal, lancez :
+
+```bash
+xcode-select --install
+```
+
+Acceptez la fenêtre d’installation des outils de ligne de commande Apple, puis vérifiez :
+
+```bash
+git --version
+```
+
+Si vous utilisez déjà Homebrew, cette alternative installe une version gérée par Homebrew :
+
+```bash
+brew install git
+```
+
+Les options officielles sont détaillées sur [git-scm.com/install/mac](https://git-scm.com/install/mac).
 
 </details>
 
