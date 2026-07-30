@@ -44,10 +44,9 @@ cd QualiR-par-Express
 
 ### Option 2 — Télécharger sans Git
 
-1. Ouvrez la page GitHub du projet : [AjinthAT/qualirepar-express](https://github.com/AjinthAT/qualirepar-express).
-2. Cliquez sur **Code**, puis **Download ZIP**.
-3. Extrayez l’archive et ouvrez un terminal dans le dossier extrait.
-4. Lancez le script :
+1. Sur GitHub, cliquez sur **Code**, puis **Download ZIP**.
+2. Extrayez l’archive et ouvrez un terminal dans le dossier extrait.
+3. Lancez le script :
 
    ```bash
    chmod +x start.sh
