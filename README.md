@@ -93,7 +93,7 @@ Les instructions complètes sont disponibles sur [git-scm.com/install/linux](htt
 
 ```bash
 git clone https://github.com/AjinthAT/qualirepar-express.git
-cd QualiR-par-Express
+cd qualirepar-express
 ./start.sh
 ```
 
