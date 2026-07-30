@@ -1,90 +1,191 @@
-# ⚡ QualiRépar Express — Mac Serial & Photo Assistant
+# QualiRépar Express
 
-Application fullstack dédiée aux réparateurs d'ordinateurs Mac sous le dispositif **QualiRépar (Bonus Réparation)**. 
+> Capture mobile, lecture OCR et suivi en temps réel des justificatifs Mac pour les dossiers QualiRépar.
 
-Elle élimine la friction de la saisie manuelle en permettant d'envoyer la photo du numéro de série depuis un smartphone directement sur l'ordinateur de travail en temps réel, avec extraction automatique par **OCR** et boutons de **copie 1-clic**.
+QualiRépar Express évite la saisie manuelle du numéro de série : un réparateur prend une photo depuis son téléphone, confirme la valeur détectée par OCR, puis retrouve instantanément la fiche sur son poste de travail. Depuis le tableau de bord, il peut copier le numéro de série, télécharger la photo et suivre l’avancement du dossier.
 
----
+## Sommaire
 
-## ✨ Fonctionnalités Principales
+- [Fonctionnalités](#fonctionnalités)
+- [Démarrage rapide](#démarrage-rapide)
+- [Utilisation](#utilisation)
+- [Architecture](#architecture)
+- [API et synchronisation](#api-et-synchronisation)
+- [Données et sécurité](#données-et-sécurité)
+- [Développement](#développement)
+- [Dépannage](#dépannage)
 
-- 📱 **Interface Mobile Dédiée Appareil Photo** : Prenez en photo l'étiquette sous le Mac ou la fenêtre *"À propos de ce Mac"*.
-- 🔍 **OCR Numéro de Série Apple Automatique** : Tesseract.js analyse l'image en local sur le téléphone et détecte les numéros de série Apple (ex: `C02C1234MD6R`, `F4GY40XXH7VY`, `G0XY...`).
-- ⚡ **Synchronisation PC en Temps Réel (WebSockets)** : Dès qu'une photo est prise sur mobile, la fiche Mac apparaît immédiatement sur l'écran PC sans rafraîchir la page.
-- 📋 **Bouton Copier le N° de Série (1-Clic)** : Copie instantanée du numéro dans le presse-papier pour coller sur le portail QualiRépar.
-- 🖼️ **Téléchargement & Copie d'Image Prête à l'Emploi** : Nom de fichier propre (`MAC_[SERIAL]_[DATE].jpg`) pour le glisser-déposer sur le portail QualiRépar.
-- 🔗 **Flash QR Code Appairage Rapide** : Génération automatique d'un QR code sur le PC permettant de connecter n'importe quel smartphone sur le réseau Wi-Fi en 2 secondes.
-- 📊 **Tableau de Bord & Historique** : Suivi des dossiers (*À traiter*, *Soumis QualiRépar*, *Validé*), filtres par statut et barre de recherche client/série.
+## Fonctionnalités
 
----
+- Capture photo depuis un smartphone avec caméra arrière.
+- Prétraitement et OCR local dans le navigateur pour suggérer un numéro de série Apple.
+- Validation manuelle du numéro avant envoi.
+- Appairage PC / mobile par QR code sur le réseau local.
+- Synchronisation temps réel des nouvelles captures avec WebSocket.
+- Recherche, filtres et statuts : **À traiter**, **Transmise**, **Validée**.
+- Copie du numéro de série, copie/téléchargement de la photo et aperçu grand format.
+- Interface responsive avec vues bureau et mobile.
 
-## 🛠️ Stack Technique
-
-- **Frontend** : React 18, Vite, Tailwind CSS, Lucide Icons, Tesseract.js (OCR)
-- **Backend** : Node.js, Express, WebSockets (`ws`), Multer (upload d'images), QRCode
-- **Base de données** : Fichier JSON léger persistant (`data/captures.json`)
-
----
-
-## 🚀 Démarrage Rapide
+## Démarrage rapide
 
 ### Prérequis
-- [Node.js](https://nodejs.org/) (v18 ou supérieur)
+
+- Node.js 18 ou plus récent
+- Un ordinateur et un smartphone connectés au même réseau Wi-Fi
 
 ### Installation
 
 ```bash
-# 1. Cloner ou se placer dans le projet
-cd c:\TRAVAIL\Kalina\QualiRepar
-
-# 2. Installer les dépendances
-npm install
-
-# 3. Compiler les assets pour la production
+git clone git@github.com:AjinthAT/QualiR-par-Express.git
+cd QualiR-par-Express
+npm ci
 npm run build
-
-# 4. Lancer le serveur
 npm start
 ```
 
-### Utilisation au quotidien
+L’application est alors disponible sur `http://localhost:3001`.
 
-1. Sur votre **PC**, ouvrez **`http://localhost:3001`** dans votre navigateur.
-2. Cliquez sur le bouton **"Flash QR"** en haut de l'écran.
-3. Avec votre **smartphone** (connecté au même Wi-Fi), scannez le QR code.
-4. Prenez la photo du Mac client : le numéro de série est extrait automatiquement et la fiche apparaît instantanément sur votre PC.
-5. Sur votre PC, cliquez sur **"Copier N°"** pour remplir votre dossier QualiRépar !
+Le serveur affiche également l’adresse réseau locale à utiliser par le smartphone. Les dossiers `data/` et `uploads/` sont créés automatiquement au premier lancement.
 
----
+## Utilisation
 
-## 📡 Endpoints REST API
+1. Sur le PC, ouvrez `http://localhost:3001`.
+2. Cliquez sur **Connecter un smartphone** ou l’icône QR.
+3. Scannez le QR code avec le téléphone, connecté au même Wi‑Fi.
+4. Prenez une photo de l’étiquette du Mac ou de la fenêtre « À propos de ce Mac ».
+5. Vérifiez ou corrigez le numéro de série proposé par l’OCR, puis transmettez la capture.
+6. De retour sur le PC, copiez le numéro et récupérez la photo pour compléter le dossier QualiRépar.
 
-| Méthode | Route | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/network-info` | Récupère l'IP locale et le QR Code d'appairage mobile |
-| `GET` | `/api/captures` | Liste toutes les captures Mac |
-| `POST` | `/api/captures` | Reçoit une nouvelle photo Mac + N° de série depuis le téléphone |
-| `PUT` | `/api/captures/:id` | Met à jour le statut du dossier ou le N° de série |
-| `DELETE` | `/api/captures/:id` | Supprime une capture et son fichier image |
-
----
-
-## 📁 Structure du Projet
+## Architecture
 
 ```text
-QualiRepar/
-├── client/              # Code source React (components, OCR, assets)
-├── server/
-│   └── index.js         # Serveur Express, REST API & WebSockets
-├── uploads/             # Dossier des photos stockées
-├── data/
-│   └── captures.json    # Base de données locale
-├── dist/                # Bundle de production Vite
-├── package.json
-└── README.md
+src/
+├── App.jsx                    # État applicatif, API REST et WebSocket
+├── components/
+│   ├── DesktopDashboard.jsx   # Tableau de bord, métriques, recherche et filtres
+│   ├── MacCard.jsx            # Carte d’une capture et actions associées
+│   ├── MobileCapture.jsx      # Appareil photo, OCR et formulaire mobile
+│   ├── Header.jsx             # Navigation et état de synchronisation
+│   └── QrModal.jsx            # Appairage smartphone
+├── utils/ocr.js               # Prétraitement image et extraction OCR
+└── index.css                  # Tokens visuels et styles globaux
+
+server/index.js                # Express, API REST, fichiers et WebSocket
+data/captures.json             # Index des captures (non versionné)
+uploads/                       # Photos reçues (non versionnées)
+dist/                          # Build Vite servi par Express (non versionné)
 ```
 
----
+### Flux de données
 
-## 📄 Licence
-ISC — Développé pour optimiser les flux de réparation Mac & QualiRépar.
+```text
+Smartphone
+  └─ photo → OCR dans le navigateur → POST /api/captures
+                                           │
+                                           ├─ photo : uploads/
+                                           ├─ fiche : data/captures.json
+                                           └─ événement WebSocket
+                                                            │
+Poste de travail ← tableau de bord mis à jour en direct ───┘
+```
+
+## API et synchronisation
+
+| Méthode | Route | Usage |
+| --- | --- | --- |
+| `GET` | `/api/network-info` | Adresse réseau et QR code d’appairage |
+| `GET` | `/api/captures` | Liste des captures, de la plus récente à la plus ancienne |
+| `POST` | `/api/captures` | Création d’une capture multipart avec `photo`, `serialNumber`, `clientRef` et `notes` |
+| `PUT` | `/api/captures/:id` | Mise à jour du statut ou des métadonnées |
+| `DELETE` | `/api/captures/:id` | Suppression de la fiche et de sa photo |
+
+Les clients WebSocket reçoivent les événements suivants :
+
+| Événement | Contenu |
+| --- | --- |
+| `NEW_CAPTURE` | Nouvelle fiche créée |
+| `UPDATE_CAPTURE` | Fiche modifiée |
+| `DELETE_CAPTURE` | Identifiant de la fiche supprimée |
+
+Les valeurs de statut utilisées par l’interface sont `pending`, `qualirepar_submitted` et `completed`.
+
+## Données et sécurité
+
+Les photos et numéros de série sont des données opérationnelles potentiellement sensibles.
+
+- Les données ne sont pas commitées : `data/captures.json` et le contenu de `uploads/` sont ignorés par Git.
+- L’OCR s’exécute dans le navigateur du téléphone. La photo n’est envoyée au serveur qu’après l’action explicite de transmission.
+- Cette version est conçue pour un **réseau local de confiance**. Elle ne comporte ni authentification, ni chiffrement HTTPS, ni contrôle d’accès aux captures.
+- Ne l’exposez pas sur Internet. Pour un déploiement professionnel, ajoutez HTTPS, une authentification, un appairage par jeton, des limites d’upload et une sauvegarde des données.
+
+### Sauvegarde
+
+Arrêtez le serveur avant de copier les dossiers suivants :
+
+```text
+data/
+uploads/
+```
+
+Ils suffisent à restaurer l’historique et les photos sur une nouvelle installation du projet.
+
+## Développement
+
+### Compiler l’interface
+
+```bash
+npm run build
+```
+
+Le build est généré dans `dist/` puis servi par Express. La commande `npm start` démarre le serveur sur le port `3001` par défaut.
+
+### Changer le port
+
+```bash
+PORT=4000 npm start
+```
+
+Sous Windows PowerShell :
+
+```powershell
+$env:PORT=4000; npm start
+```
+
+### Vérifications disponibles
+
+```bash
+npm run build
+npm audit --omit=dev
+```
+
+Le projet ne possède pas encore de tests automatisés ni de script de lint. Toute évolution du flux de capture ou du serveur doit être vérifiée manuellement sur un PC et un smartphone.
+
+## Dépannage
+
+### Le smartphone ne peut pas ouvrir le lien
+
+- Vérifiez que le téléphone et le PC utilisent le même Wi-Fi.
+- Autorisez Node.js dans le pare-feu du PC pour le réseau privé.
+- Ouvrez de nouveau le QR code : l’adresse IP locale peut changer après une reconnexion réseau.
+
+### Le QR code ne s’affiche pas
+
+- Attendez quelques secondes après le lancement du serveur.
+- Rechargez la page PC.
+- Vérifiez que l’endpoint `http://localhost:3001/api/network-info` répond.
+
+### L’OCR ne détecte pas le numéro de série
+
+- Photographiez l’étiquette de près, avec une lumière uniforme.
+- Évitez les reflets et le flou.
+- Saisissez ou corrigez manuellement le numéro avant l’envoi : la validation humaine reste indispensable.
+
+### La capture n’apparaît pas sur le PC
+
+- Vérifiez l’indicateur de synchronisation dans l’en-tête.
+- Rechargez la page : les captures sont conservées dans `data/captures.json`.
+- Consultez les logs du terminal qui exécute `npm start`.
+
+## Licence
+
+Distribué sous licence ISC.
