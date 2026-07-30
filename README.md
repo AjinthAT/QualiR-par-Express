@@ -30,7 +30,7 @@ QualiRépar Express évite la saisie manuelle du numéro de série : un réparat
 
 ### Prérequis
 
-- Node.js 18 ou plus récent
+- [Node.js](https://nodejs.org/) 18 ou plus récent (version LTS 24 recommandée)
 - Un ordinateur et un smartphone connectés au même réseau Wi-Fi
 
 ### Installation
@@ -38,14 +38,22 @@ QualiRépar Express évite la saisie manuelle du numéro de série : un réparat
 ```bash
 git clone https://github.com/AjinthAT/qualirepar-express.git
 cd QualiR-par-Express
-npm ci
-npm run build
-npm start
+./start.sh
 ```
 
 L’application est alors disponible sur `http://localhost:3001`.
 
 Le serveur affiche également l’adresse réseau locale à utiliser par le smartphone. Les dossiers `data/` et `uploads/` sont créés automatiquement au premier lancement.
+
+`start.sh` vérifie Node.js et npm, installe les dépendances si nécessaire, compile l’interface puis démarre le serveur. Il n’installe pas Node.js automatiquement : l’installation système varie selon macOS et Linux. Si Node.js manque, le script affiche le lien officiel de téléchargement.
+
+### Lancement manuel
+
+```bash
+npm ci
+npm run build
+npm start
+```
 
 ## Utilisation
 
